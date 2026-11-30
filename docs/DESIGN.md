@@ -611,6 +611,35 @@ sequenceDiagram
   Note over A,API: On 401, POST /auth/refresh rotates the token. Reusing an old one revokes the whole family.
 ```
 
+### 10.2a Auth details (as built in M1)
+
+- **Passwords:** argon2id (19 MiB, t=2, p=1). An unknown email still runs a dummy verification, so response timing doesn't reveal which emails have accounts.
+- **Email codes:** 6 random digits, stored only as a SHA-256 hash. They expire after 15 minutes and are single-use. A code allows at most 5 attempts, and a new one can be requested after 60 s.
+- **Access tokens:** HS256 JWTs (`iss: wayside-api`, `aud: wayside-app`, 15 min) with `sub` = user ID and `sid` = the session family.
+- **Refresh tokens:** 256-bit random values, stored only as a hash, valid for 30 days. Every refresh rotates the token. Presenting a token that was already rotated or signed out revokes the **whole family** (`REFRESH_TOKEN_REUSED`). A password reset revokes every session.
+  - Access tokens aren't checked against the session store, so one keeps working for up to 15 minutes after its session is revoked. That's the usual trade-off for stateless access tokens.
+- **Rate limits** are kept in Redis, so they hold across instances:
+
+  | Action | Limit |
+  |---|---|
+  | Sign-up | 10 per IP per 10 min |
+  | Login | 30 per IP per min, and 10 per email per 15 min |
+  | Code resend, forgot password | 5 per email per hour |
+  | Code verification | 20 per email per 10 min |
+
+- **No account enumeration:** "forgot password" and "resend code" always return 204, whether or not the email has an account.
+- **Linking social accounts** (pure function `decideSocialAccount`, unit-tested):
+  - An already-linked provider account signs in.
+  - A *provider-verified* email that matches an existing account links to it.
+  - If that existing account never verified its email, the provider sign-in **takes it over**: the password is removed and its sessions are revoked. This defends against pre-hijacking, where someone registers an unverified account with a victim's email in advance.
+  - Facebook emails are treated as unverified, so they never link.
+- **Age check:**
+  - Email sign-ups pass it at sign-up.
+  - Social sign-ups pass it during onboarding. If they're under 13, the new account is deleted immediately.
+  - Only `ageVerifiedAt` is stored, never the date of birth.
+- **Errors** use the envelope `{ error: { code, message, details? } }`, with stable codes (`AUTH_ERROR_CODES` in `packages/shared`) and field errors under `details.fields`.
+- **On the phone:** the refresh token is kept in the Keychain or Keystore (`expo-secure-store`, this-device-only). The access token is kept in memory only. Concurrent 401s share a single refresh, so a token is never replayed by accident.
+
 ### 10.3 Media upload
 
 1. `POST /media/uploads { mime, bytes }` returns `{ mediaId, uploadUrl }`. The upload URL is a presigned S3 PUT that expires after 5 minutes. Allowed: jpeg, png, heic or webp, up to 10 MB.
@@ -639,9 +668,9 @@ sequenceDiagram
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/signup` · `POST /auth/verify-email` · `POST /auth/login` · `POST /auth/google` · `POST /auth/facebook` · `POST /auth/refresh` · `POST /auth/logout` · `POST /auth/password/forgot` · `POST /auth/password/reset` |
-| Me | `GET /me` · `PATCH /me` · `PATCH /me/settings` · `DELETE /me` · `GET /me/pins` · `GET /me/watches` (ETag) |
-| Users | `GET /users/search?q=` · `GET /users/:username` · `GET /users/:id/pins` |
+| Auth | `POST /auth/signup` · `POST /auth/verify-email` · `POST /auth/verify-email/resend` · `POST /auth/login` · `POST /auth/google` · `POST /auth/facebook` · `POST /auth/refresh` · `POST /auth/logout` · `POST /auth/password/forgot` · `POST /auth/password/reset` |
+| Me | `GET /me` · `POST /me/onboarding` (username, display name, and the age check for social sign-ups) · `PATCH /me` · `PATCH /me/settings` · `DELETE /me` · `GET /me/pins` · `GET /me/watches` (ETag) |
+| Users | `GET /users/username-available?username=` · `GET /users/search?q=` · `GET /users/:username` · `GET /users/:id/pins` |
 | Follows | `POST /users/:id/follow` · `DELETE /users/:id/follow` · `GET /me/follow-requests?direction=in\|out` · `POST /follow-requests/:id/accept` · `POST /follow-requests/:id/decline` · `DELETE /me/followers/:id` · `GET /users/:id/followers` · `GET /users/:id/following` |
 | Blocks/Reports | `POST /users/:id/block` · `DELETE /users/:id/block` · `GET /me/blocks` · `POST /reports` |
 | Pins | `GET /pins?bbox=&tags=&source=&since=` (map) · `GET /pins/nearby?lat=&lng=&radius=&sort=&cursor=` (list) · `GET /pins/:id` · `POST /pins` · `PATCH /pins/:id` · `DELETE /pins/:id` |
@@ -759,7 +788,7 @@ pnpm test && pnpm lint && pnpm typecheck
 | # | Milestone | Done when |
 |---|---|---|
 | **M0** ✅ | Scaffold the monorepo, Docker infra and CI scripts. **Geofence spike** (S1–S5) in a throwaway screen. *Done 2026-11-30; see `docs/geofence-test-plan.md` Runs 1–4.* | Simulator and emulator both show a local notification when a GPX route walks into a hard-coded fence while the app is closed. |
-| M1 | Auth: email first, then Google, then Facebook. Onboarding and age check. | All sign-in methods work. Refresh rotation is tested. |
+| M1 🟡 | Auth: email first, then Google, then Facebook. Onboarding and age check. | All sign-in methods work. Refresh rotation is tested. *Email sign-in, sessions, password reset and onboarding are done and verified in the iOS Simulator. Google and Facebook are done on the API side (tested with local keys). In the app they wait for real client IDs: see `docs/social-sign-in-setup.md`.* |
 | M2 | Profiles, user search, follow requests, blocks. | Q7-A flow works end to end. |
 | M3 | Creating pins (photos, GIF, tags, place search). Map and list with filters and clustering. Pin detail. | Visibility and anonymity tests pass. Seed data shows on the map. |
 | M4 | Watches, WatchSync, fence selection, the alert rule and Settings. | Maestro and GPX test of the Q6-B rule passes on both platforms. |
