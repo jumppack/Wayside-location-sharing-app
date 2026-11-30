@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# React Native's Metro bundler and native autolinking expect a flat node_modules.
+minimumReleaseAgeExclude:
+  - '@aws-sdk/client-s3@3.1181.0'
+
+nodeLinker: hoisted
+
+# pnpm blocks install scripts unless they're explicitly allowed or denied.
+allowBuilds:
+  # Telemetry pinger pulled in by swagger-ui-dist; not needed.
+  '@scarf/scarf': false

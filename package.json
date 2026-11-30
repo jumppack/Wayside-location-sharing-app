@@ -1,0 +1,30 @@
+{
+  "name": "wayside",
+  "private": true,
+  "description": "Wayside: pin places, share them with followers, and get nearby alerts.",
+  "packageManager": "pnpm@12.9.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:reset": "docker compose -f infra/docker-compose.yml down -v",
+    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "dev": "turbo run dev --filter=@wayside/api --filter=@wayside/shared",
+    "dev:api": "pnpm --filter @wayside/api dev",
+    "mobile": "pnpm --filter @wayside/mobile start",
+    "ios": "pnpm --filter @wayside/mobile ios",
+    "android": "pnpm --filter @wayside/mobile android",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "check": "turbo run typecheck lint test",
+    "geofence:walk": "node scripts/geofence/walk.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3"
+  }
+}
