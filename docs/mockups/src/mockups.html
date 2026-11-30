@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wayside mockups</title>
+<!--
+  Design mockups of the planned Wayside screens (DESIGN.md §11). Not the
+  running app. Render to PNG with: node docs/mockups/src/render.mjs
+  Open with ?screen=<id> to show one screen: map, list, detail, create,
+  alert, inbox, settings, hero.
+-->
+<style>
+  :root {
+    --sand: #F2E3C6; --paper: #FBF6EC; --card: #FFFDF8; --line: #E8DCC4;
+    --ink: #0E3B43; --ink-2: #4A6A6F; --ink-3: #8AA0A3;
+    --coral: #D85A30; --coral-soft: #F8DDD1; --teal-soft: #D6E8E4; --green: #2E8B57;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--paper); font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .screen { width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--paper); display: none; }
+  .show { display: block; }
+  .status { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 14px 30px 0 34px; font-weight: 600; font-size: 16px; position: relative; z-index: 5; }
+  .status .icons { display: flex; gap: 6px; align-items: center; }
+  .bar { width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; position: relative; }
+  .bar::after { content: ""; position: absolute; inset: 1.5px; right: 5px; background: currentColor; border-radius: 1.5px; }
+  .tabs { position: absolute; bottom: 0; left: 0; right: 0; height: 84px; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding-top: 10px; z-index: 6; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; color: var(--ink-3); font-weight: 500; width: 70px; position: relative; }
+  .tab.on { color: var(--ink); }
+  .tab .plus { width: 46px; height: 46px; border-radius: 23px; background: var(--coral); display: flex; align-items: center; justify-content: center; margin-top: -6px; }
+  .badge { position: absolute; top: -3px; right: 14px; background: var(--coral); color: #fff; font-size: 10px; font-weight: 700; border-radius: 9px; min-width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--card); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip.coral { background: var(--coral-soft); border-color: transparent; color: #8A3214; }
+  .seg { display: inline-flex; background: #EFE5D2; border-radius: 10px; padding: 3px; }
+  .seg span { padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .seg span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(14,59,67,.15); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; font-weight: 600; font-size: 14px; padding: 10px 16px; }
+  .btn.primary { background: var(--coral); color: #fff; }
+  .btn.ghost { border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn.ink { background: var(--ink); color: var(--paper); }
+  .h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 12.5px; }
+  .avatar { width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex: none; }
+  .thumb { border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .toggle { width: 50px; height: 30px; border-radius: 15px; background: #34C759; position: relative; flex: none; }
+  .toggle::after { content: ""; position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .toggle.off { background: #D9CFBC; }
+  .toggle.off::after { right: auto; left: 2px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .tag { color: #1C6E78; font-weight: 500; }
+  .section { font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-3); margin: 22px 20px 8px; }
+  .list { margin: 0 16px; }
+  .li { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; font-size: 15px; border-bottom: 1px solid var(--line); gap: 10px; }
+  .li:last-child { border-bottom: none; }
+  .li .v { color: var(--ink-2); font-size: 14.5px; }
+  .chev::after { content: "›"; margin-left: 6px; color: var(--ink-3); font-size: 18px; }
+  /* hero */
+  #hero { width: 1600px; height: 900px; background: var(--sand); display: none; position: relative; overflow: hidden; }
+  #hero.show { display: block; }
+  .phone { position: absolute; width: 414px; height: 868px; border-radius: 62px; background: #141414; padding: 12px; box-shadow: 0 30px 60px rgba(14,59,67,.25); }
+  .phone .inner { width: 390px; height: 844px; border-radius: 50px; overflow: hidden; position: relative; }
+  .phone .inner .screen { display: block; }
+  .island { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; border-radius: 17px; background: #000; z-index: 20; }
+</style>
+</head>
+<body>
+
+<!-- Reusable inline icons -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 4v13.5M15 6.5V20" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1.2-3.6 4-5.3 7.5-5.3s6.3 1.7 7.5 5.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 32"><path d="M12 31C10 27 2 19.5 2 12a10 10 0 1 1 20 0c0 7.5-8 15-10 19Z" fill="#D85A30" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#fff"/></symbol>
+    <symbol id="i-steps" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#F2E3C6"/><g fill="#0E3B43"><g transform="translate(208 794) rotate(45)"><ellipse cy="-20" rx="33" ry="50"/><ellipse cy="54" rx="23" ry="22"/></g><g transform="translate(362 688) rotate(45)"><ellipse cy="-20" rx="33" ry="50"/><ellipse cy="54" rx="23" ry="22"/></g><g transform="translate(396 548) rotate(45)"><ellipse cy="-20" rx="33" ry="50"/><ellipse cy="54" rx="23" ry="22"/></g><g transform="translate(550 442) rotate(45)"><ellipse cy="-20" rx="33" ry="50"/><ellipse cy="54" rx="23" ry="22"/></g></g><circle cx="741" cy="309" r="118" fill="none" stroke="#D85A30" stroke-width="30"/><circle cx="741" cy="309" r="54" fill="#D85A30"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. HOME / MAP ============ -->
+<div class="screen" id="map">
+  <svg style="position:absolute;inset:0" width="390" height="844" viewBox="0 0 390 844">
+    <rect width="390" height="844" fill="#EFE6D3"/>
+    <path d="M-20 560 C 80 520, 140 600, 230 560 S 360 470, 420 500 L420 640 C 330 620, 260 690, 160 670 S 20 640, -20 690 Z" fill="#CFE3E0"/>
+    <rect x="236" y="150" width="120" height="110" rx="14" fill="#DCE8C8"/>
+    <rect x="30" y="300" width="90" height="80" rx="12" fill="#DCE8C8"/>
+    <g stroke="#FFFDF8" stroke-width="9" fill="none" stroke-linecap="round">
+      <path d="M-10 230 L400 200"/><path d="M-10 420 L400 450"/><path d="M110 -10 L150 860"/><path d="M280 -10 L250 860"/><path d="M-10 760 L400 730"/>
+    </g>
+    <g stroke="#FFFDF8" stroke-width="4" fill="none"><path d="M-10 320 L400 330"/><path d="M200 -10 L205 860"/><path d="M40 -10 L60 860"/><path d="M340 -10 L330 860"/></g>
+    <circle cx="186" cy="380" r="70" fill="rgba(216,90,48,0.10)" stroke="#D85A30" stroke-width="2" stroke-dasharray="6 6"/>
+    <circle cx="232" cy="478" r="10" fill="#0E3B43" stroke="#fff" stroke-width="3"/>
+    <circle cx="232" cy="478" r="22" fill="rgba(14,59,67,0.12)"/>
+  </svg>
+  <div class="status"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="position:relative;z-index:4;padding:6px 16px 0">
+    <div class="row">
+      <div class="card row" style="flex:1;padding:11px 14px;border-radius:14px;gap:8px;box-shadow:0 2px 8px rgba(14,59,67,.08)"><svg width="18" height="18" style="color:var(--ink-3)"><use href="#i-search"/></svg><span class="muted" style="font-size:15px">Search places or #tags</span></div>
+      <div class="avatar" style="background:#1C6E78;width:44px;height:44px;border-radius:22px">ML</div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:10px;overflow:hidden">
+      <span class="chip on">Everyone ▾</span><span class="chip">#coffee</span><span class="chip">#viewpoint</span><span class="chip">Any time</span>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end"><span class="seg"><span class="on">Map</span><span>List</span></span></div>
+  </div>
+  <svg style="position:absolute;left:174px;top:339px;z-index:3" width="24" height="32"><use href="#i-pin"/></svg>
+  <div style="position:absolute;left:158px;top:300px;z-index:3;background:var(--coral);color:#fff;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:9px">Watching</div>
+  <svg style="position:absolute;left:70px;top:250px;z-index:3" width="24" height="32"><use href="#i-pin"/></svg>
+  <svg style="position:absolute;left:300px;top:300px;z-index:3" width="24" height="32"><use href="#i-pin"/></svg>
+  <svg style="position:absolute;left:88px;top:470px;z-index:3" width="24" height="32"><use href="#i-pin"/></svg>
+  <div style="position:absolute;left:290px;top:420px;z-index:3;width:44px;height:44px;border-radius:22px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:3px solid #fff">12</div>
+  <div style="position:absolute;left:34px;top:200px;z-index:3;width:36px;height:36px;border-radius:18px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:3px solid #fff">5</div>
+  <div class="card" style="position:absolute;left:14px;right:14px;bottom:98px;z-index:4;padding:12px;display:flex;gap:12px;box-shadow:0 8px 24px rgba(14,59,67,.15)">
+    <div class="thumb" style="width:74px;height:74px;background:#E9C9A8;font-size:36px">☕</div>
+    <div style="flex:1;min-width:0">
+      <div style="font-weight:700;font-size:15.5px">Best espresso in the Mission</div>
+      <div class="muted small" style="margin-top:2px">@maya · 0.2 mi · <span class="tag">#coffee</span></div>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <span class="small">❤️ 24 · 🔥 6 · 💬 5</span>
+        <span class="btn primary" style="padding:6px 12px;font-size:13px">🔔 Watching</span>
+      </div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab on"><svg width="25" height="25"><use href="#i-map"/></svg>Home</div>
+    <div class="tab"><span class="plus"><svg width="22" height="22" style="color:#fff"><use href="#i-plus"/></svg></span></div>
+    <div class="tab"><svg width="25" height="25"><use href="#i-bell"/></svg>Inbox<span class="badge">3</span></div>
+    <div class="tab"><svg width="25" height="25"><use href="#i-user"/></svg>Profile</div>
+  </div>
+</div>
+
+<!-- ============ 2. HOME / LIST ============ -->
+<div class="screen" id="list">
+  <div class="status"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="padding:6px 20px 0">
+    <div class="row" style="justify-content:space-between"><span class="h1">Nearby</span><span class="seg"><span>Map</span><span class="on">List</span></span></div>
+    <div class="row" style="gap:8px;margin-top:12px"><span class="chip on">Everyone ▾</span><span class="chip">Nearest ▾</span><span class="chip">Within 5 mi</span></div>
+  </div>
+  <div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="padding:12px;display:flex;gap:12px">
+      <div class="thumb" style="width:86px;height:86px;background:#E9C9A8;font-size:40px">☕</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:15.5px">Best espresso in the Mission</div><div class="muted small" style="margin-top:3px">@maya · 0.2 mi · 3h</div><div class="small" style="margin-top:6px"><span class="tag">#coffee #hidden_gem</span></div><div class="row small" style="margin-top:6px;justify-content:space-between"><span>❤️ 24 · 💬 5</span><span style="color:var(--coral);font-weight:600">🔔 Watching</span></div></div>
+    </div>
+    <div class="card" style="padding:12px;display:flex;gap:12px">
+      <div class="thumb" style="width:86px;height:86px;background:#F3B9A0;font-size:40px">🎨</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:15.5px">Hidden mural behind the bakery</div><div class="muted small" style="margin-top:3px">Anonymous · 0.4 mi · 1d</div><div class="small" style="margin-top:6px"><span class="tag">#art #photo_spot</span></div><div class="row small" style="margin-top:6px;justify-content:space-between"><span>❤️ 41 · 😮 9</span><span class="muted">Alerts within 330 ft</span></div></div>
+    </div>
+    <div class="card" style="padding:12px;display:flex;gap:12px">
+      <div class="thumb" style="width:86px;height:86px;background:#B8D3E0;font-size:40px">🌅</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:15.5px">Sunset over the bay</div><div class="muted small" style="margin-top:3px">@jordan · 1.1 mi · 2d</div><div class="small" style="margin-top:6px"><span class="tag">#viewpoint</span></div><div class="row small" style="margin-top:6px;justify-content:space-between"><span>❤️ 18 · 🔥 6</span><span style="color:var(--coral);font-weight:600">🔔 Watching</span></div></div>
+    </div>
+    <div class="card" style="padding:12px;display:flex;gap:12px">
+      <div class="thumb" style="width:86px;height:86px;background:#CFE0B4;font-size:40px">🥾</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:15.5px">Quiet trail with a view</div><div class="muted small" style="margin-top:3px">@sam · 2.4 mi · 5d · Followers</div><div class="small" style="margin-top:6px"><span class="tag">#hike</span></div><div class="row small" style="margin-top:6px;justify-content:space-between"><span>❤️ 9</span><span class="muted">Alerts within 0.6 mi</span></div></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab on"><svg width="25" height="25"><use href="#i-map"/></svg>Home</div>
+    <div class="tab"><span class="plus"><svg width="22" height="22" style="color:#fff"><use href="#i-plus"/></svg></span></div>
+    <div class="tab"><svg width="25" height="25"><use href="#i-bell"/></svg>Inbox<span class="badge">3</span></div>
+    <div class="tab"><svg width="25" height="25"><use href="#i-user"/></svg>Profile</div>
+  </div>
+</div>
+
+<!-- ============ 3. PIN DETAIL ============ -->
+<div class="screen" id="detail">
+  <div style="position:absolute;top:0;left:0;right:0;height:300px;background:#B8D3E0;display:flex;align-items:center;justify-content:center;font-size:110px">🌅</div>
+  <div class="status" style="color:var(--ink)"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="position:absolute;top:58px;left:16px;width:38px;height:38px;border-radius:19px;background:rgba(255,253,248,.92);display:flex;align-items:center;justify-content:center"><svg width="20" height="20"><use href="#i-back"/></svg></div>
+  <div style="position:absolute;top:262px;left:0;right:0;display:flex;justify-content:center;gap:6px"><i style="width:7px;height:7px;border-radius:4px;background:#fff"></i><i style="width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.5)"></i><i style="width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.5)"></i></div>
+  <div style="position:absolute;top:284px;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;padding:20px">
+    <div style="font-size:23px;font-weight:700;letter-spacing:-.3px">Sunset over the bay</div>
+    <div class="row" style="margin-top:12px"><div class="avatar" style="background:#7A5CC2">JL</div><div><div style="font-weight:600;font-size:14.5px">Jordan Lee</div><div class="muted small">@jordan · 2 days ago · 📍 1.1 mi away</div></div></div>
+    <p style="margin-top:14px;font-size:15px;line-height:1.5">Walk up the east path about 20 minutes before sunset. The bench by the oak tree has the best view of the bridge.</p>
+    <div style="margin-top:10px;font-size:14px" class="tag">#viewpoint #photo_spot</div>
+    <div class="card" style="margin-top:16px;padding:14px;background:var(--coral-soft);border-color:transparent">
+      <div class="row" style="justify-content:space-between">
+        <div><div style="font-weight:700;font-size:15px;color:#8A3214">🔔 You're watching this pin</div><div class="small" style="color:#8A3214;margin-top:3px">You'll get an alert within 650 ft, even when the app is closed.</div></div>
+      </div>
+      <div class="btn ghost" style="margin-top:10px;padding:8px 14px;font-size:13px">Stop alerts</div>
+    </div>
+    <div class="row" style="margin-top:16px;gap:8px"><span class="chip">❤️ 18</span><span class="chip">🔥 6</span><span class="chip">😮 2</span><span class="chip">💬 4</span></div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+      <div class="row" style="align-items:flex-start"><div class="avatar" style="background:#2E8B57;width:30px;height:30px;font-size:11px">PS</div><div class="small"><b>Priya</b> <span class="muted">· 1d</span><div style="font-size:14px;margin-top:2px">Went yesterday. Totally worth the climb!</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4. CREATE PIN (audience step) ============ -->
+<div class="screen" id="create">
+  <div class="status"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="padding:4px 20px 0">
+    <div class="row" style="justify-content:space-between"><span style="font-size:16px;color:var(--ink-2)">Cancel</span><span style="font-weight:700;font-size:17px">New pin</span><span style="font-size:16px;color:var(--ink-3)">3 of 3</span></div>
+    <div style="height:4px;border-radius:2px;background:var(--coral);margin-top:12px"></div>
+  </div>
+  <div class="section">Who can see it</div>
+  <div style="margin:0 16px"><div class="seg" style="width:100%;display:flex"><span style="flex:1;text-align:center">Public</span><span class="on" style="flex:1;text-align:center">Followers</span><span style="flex:1;text-align:center">Only me</span></div></div>
+  <div class="card list" style="margin-top:10px"><div class="li"><div><div>Post anonymously</div><div class="muted small">People see "Anonymous" instead of your name</div></div><span class="toggle off"></span></div></div>
+  <div class="section">Nearby alerts</div>
+  <div class="card list">
+    <div class="li"><div><div>Let people get alerts here</div><div class="muted small">Anyone who can see it can watch this pin</div></div><span class="toggle"></span></div>
+    <div style="padding:14px 16px">
+      <div class="small muted" style="margin-bottom:10px">Alert radius</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><span class="chip">330 ft</span><span class="chip on">650 ft</span><span class="chip">0.3 mi</span><span class="chip">0.6 mi</span><span class="chip">1.2 mi</span><span class="chip">1.9 mi</span></div>
+      <svg width="100%" height="150" viewBox="0 0 326 150" style="margin-top:14px;border-radius:12px;display:block">
+        <rect width="326" height="150" fill="#EFE6D3"/><g stroke="#FFFDF8" stroke-width="7"><path d="M-5 50 L330 40"/><path d="M90 -5 L110 155"/><path d="M240 -5 L230 155"/></g><g stroke="#FFFDF8" stroke-width="3"><path d="M-5 110 L330 118"/><path d="M170 -5 L172 155"/></g>
+        <circle cx="163" cy="78" r="52" fill="rgba(216,90,48,0.13)" stroke="#D85A30" stroke-width="2" stroke-dasharray="5 5"/>
+        <use href="#i-pin" x="151" y="46" width="24" height="32"/>
+        <text x="163" y="140" text-anchor="middle" font-size="11" fill="#8A3214" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">650 ft · about a 3-minute walk</text>
+      </svg>
+    </div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px"><div class="btn primary" style="width:100%;padding:15px;font-size:16px">Post pin</div></div>
+</div>
+
+<!-- ============ 5. NEARBY ALERT (lock screen) ============ -->
+<div class="screen" id="alert" style="background:#0E3B43;color:#fff">
+  <svg style="position:absolute;inset:0" width="390" height="844"><circle cx="330" cy="160" r="230" fill="#13505A"/><circle cx="40" cy="700" r="260" fill="#0B3138"/><circle cx="350" cy="880" r="120" fill="#D85A30" opacity=".3"/></svg>
+  <div class="status" style="color:#fff"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="position:relative;text-align:center;margin-top:36px">
+    <div style="font-size:19px;font-weight:600;opacity:.9">Saturday, June 14</div>
+    <div style="font-size:92px;font-weight:600;letter-spacing:-2px;line-height:1">9:41</div>
+  </div>
+  <div style="position:absolute;left:12px;right:12px;bottom:130px">
+    <div style="background:rgba(255,253,248,.9);color:var(--ink);border-radius:22px;padding:14px;display:flex;gap:12px">
+      <svg width="40" height="40" style="border-radius:10px;flex:none"><use href="#i-steps" width="40" height="40"/></svg>
+      <div style="flex:1"><div class="row" style="justify-content:space-between"><b style="font-size:14px">📍 You're near "Best espresso in the Mission"</b></div><div style="font-size:14px;margin-top:3px;color:#33545A">A pin you're watching is about 500 ft away. Tap to open it.</div><div class="small" style="color:#6D8A8E;margin-top:4px">Wayside · now</div></div>
+    </div>
+    <div style="margin:0 14px;height:14px;background:rgba(255,253,248,.55);border-radius:0 0 18px 18px"></div>
+    <div style="margin:0 26px;height:10px;background:rgba(255,253,248,.3);border-radius:0 0 14px 14px"></div>
+  </div>
+  <div style="position:absolute;bottom:52px;left:0;right:0;text-align:center;font-size:13px;opacity:.75">No server saw where you went. The alert came from your phone.</div>
+</div>
+
+<!-- ============ 6. INBOX ============ -->
+<div class="screen" id="inbox">
+  <div class="status"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="padding:6px 20px 0" class="row"><span class="h1" style="flex:1">Inbox</span><span class="muted" style="font-size:15px">Mark all read</span></div>
+  <div class="section">Follow requests</div>
+  <div class="card list">
+    <div class="li"><div class="row"><div class="avatar" style="background:#2E8B57">PS</div><div><b style="font-size:14.5px">Priya Shah</b><div class="muted small">wants to follow you</div></div></div><div class="row" style="gap:6px"><span class="btn ink" style="padding:7px 12px;font-size:13px">Accept</span><span class="btn ghost" style="padding:7px 12px;font-size:13px">Decline</span></div></div>
+  </div>
+  <div class="section">New</div>
+  <div class="card list">
+    <div class="li" style="justify-content:flex-start"><div class="avatar" style="background:#C0627A">SR</div><div style="font-size:14.5px;line-height:1.35"><b>Sam and 3 others</b> reacted ❤️ to <b>Hidden mural behind the bakery</b><div class="muted small">12 min ago</div></div></div>
+    <div class="li" style="justify-content:flex-start"><div class="avatar" style="background:#1C6E78">AK</div><div style="font-size:14.5px;line-height:1.35"><b>Alex</b> commented on <b>Best espresso in the Mission</b>: "Their cortado is unreal."<div class="muted small">1 h ago</div></div></div>
+  </div>
+  <div class="section">Earlier</div>
+  <div class="card list">
+    <div class="li" style="justify-content:flex-start"><div class="avatar" style="background:#7A5CC2">JL</div><div style="font-size:14.5px;line-height:1.35"><b>Jordan Lee</b> accepted your follow request<div class="muted small">Yesterday</div></div></div>
+    <div class="li" style="justify-content:flex-start"><div class="avatar" style="background:#B07A2A">MG</div><div style="font-size:14.5px;line-height:1.35"><b>Maya</b> started watching your pin <b>Quiet trail with a view</b><div class="muted small">2 days ago</div></div></div>
+  </div>
+  <div class="tabs">
+    <div class="tab"><svg width="25" height="25"><use href="#i-map"/></svg>Home</div>
+    <div class="tab"><span class="plus"><svg width="22" height="22" style="color:#fff"><use href="#i-plus"/></svg></span></div>
+    <div class="tab on"><svg width="25" height="25"><use href="#i-bell"/></svg>Inbox</div>
+    <div class="tab"><svg width="25" height="25"><use href="#i-user"/></svg>Profile</div>
+  </div>
+</div>
+
+<!-- ============ 7. SETTINGS ============ -->
+<div class="screen" id="settings">
+  <div class="status"><span>9:41</span><span class="icons">●●● <span class="bar"></span></span></div>
+  <div style="padding:6px 20px 0"><span class="h1">Settings</span></div>
+  <div class="section">Nearby alerts</div>
+  <div class="card list">
+    <div class="li"><span>Permissions</span><span style="color:var(--green);font-weight:600;font-size:14px">✓ Location always · Notifications</span></div>
+    <div class="li"><span>All nearby alerts</span><span class="toggle"></span></div>
+    <div class="li"><span>Quiet hours</span><span class="v chev">10:00 PM – 7:00 AM</span></div>
+    <div class="li"><span>Watching</span><span class="v chev">12 pins</span></div>
+  </div>
+  <div class="section">New pins</div>
+  <div class="card list">
+    <div class="li"><span>Default visibility</span><span class="v chev">Followers</span></div>
+    <div class="li"><span>Default alert radius</span><span class="v chev">650 ft</span></div>
+  </div>
+  <div class="section">Privacy</div>
+  <div class="card list">
+    <div class="li"><span>Who can comment</span><span class="v chev">Anyone who can see it</span></div>
+    <div class="li"><span>Blocked users</span><span class="v chev">0</span></div>
+  </div>
+  <div class="section">Display</div>
+  <div class="card list">
+    <div class="li"><span>Units</span><span class="v chev">Imperial</span></div>
+    <div class="li"><span>GIF autoplay</span><span class="v chev">Follow system</span></div>
+  </div>
+  <div style="text-align:center;margin-top:18px;color:#B3261E;font-size:15px;font-weight:600">Delete account</div>
+</div>
+
+<!-- ============ HERO (README banner) ============ -->
+<div id="hero">
+  <div style="position:absolute;left:96px;top:200px;width:620px">
+    <div style="width:112px;height:112px;border-radius:26px;overflow:hidden;box-shadow:0 8px 22px rgba(14,59,67,.18)"><svg width="112" height="112"><use href="#i-steps" width="112" height="112"/></svg></div>
+    <div style="font-size:88px;font-weight:800;letter-spacing:-3px;margin-top:22px">Wayside</div>
+    <div style="font-size:30px;line-height:1.3;color:var(--ink-2);margin-top:6px">Leave something by the way.<br>Get a nudge when you pass by again.</div>
+    <div class="row" style="gap:10px;margin-top:30px;flex-wrap:wrap;max-width:560px"><span class="chip" style="font-size:16px;padding:9px 16px">📍 Pins with photos and GIFs</span><span class="chip" style="font-size:16px;padding:9px 16px">🔔 Nearby alerts</span><span class="chip" style="font-size:16px;padding:9px 16px">🔒 Location stays on your phone</span></div>
+  </div>
+  <div class="phone" style="left:790px;top:82px;transform:rotate(-6deg) scale(.86)"><div class="island"></div><div class="inner" data-clone="map"></div></div>
+  <div class="phone" style="left:1140px;top:40px;transform:rotate(5deg) scale(.86)"><div class="island"></div><div class="inner" data-clone="alert"></div></div>
+</div>
+
+<script>
+  const id = new URLSearchParams(location.search).get('screen') || 'map';
+  if (id === 'hero') {
+    document.querySelectorAll('[data-clone]').forEach((slot) => {
+      const copy = document.getElementById(slot.dataset.clone).cloneNode(true);
+      copy.removeAttribute('id');
+      slot.appendChild(copy);
+    });
+    document.getElementById('hero').classList.add('show');
+    document.body.style.background = 'var(--sand)';
+  } else {
+    document.getElementById(id).classList.add('show');
+  }
+</script>
+</body>
+</html>
