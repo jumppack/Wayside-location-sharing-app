@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuthModule } from './auth/auth.module.js';
 import { type Env, validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { RedisModule } from './infra/redis.module.js';
@@ -19,6 +20,7 @@ import { StorageModule } from './infra/storage.module.js';
     RedisModule,
     StorageModule,
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
